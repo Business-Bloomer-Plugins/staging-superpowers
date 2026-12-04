@@ -1,8 +1,9 @@
 <?php
 /**
  * Plugin Name:          Staging Superpowers
+ * Plugin URI:           https://www.businessbloomer.com/plugins/staging-superpowers-pro/
  * Description:          Make a staging copy of your site safe to test on: block emails, block outside services, freeze scheduled tasks and hide staging from search engines. With WooCommerce, it also swaps payment methods for a test gateway and pauses webhooks.
- * Version:              1.3.2
+ * Version:              1.3.3
  * Requires at least:    6.5
  * Requires PHP:         7.4
  * WC requires at least: 8.0
@@ -22,7 +23,7 @@ if ( defined( 'SSPW_PLUGIN_FILE' ) ) {
 	return;
 }
 
-define( 'SSPW_VERSION', '1.3.2' );
+define( 'SSPW_VERSION', '1.3.3' );
 define( 'SSPW_PLUGIN_FILE', __FILE__ );
 define( 'SSPW_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SSPW_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
