@@ -4,7 +4,7 @@ Tags: staging, emails, development, testing, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.3
+Stable tag: 1.3.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,6 +115,10 @@ It blocks requests made through the WordPress HTTP API, which almost every plugi
 6. The message visitors can be shown instead of the staging site.
 
 == Changelog ==
+
+= 1.3.4 =
+* Fixed the status bar covering the top of the menu on WordPress 7.2, and the empty strip under the WooCommerce header.
+* Fixed the empty strip and the covered page title on phones when the admin bar takes two rows.
 
 = 1.3.3 =
 * Added the plugin homepage link.
