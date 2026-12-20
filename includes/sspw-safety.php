@@ -416,10 +416,16 @@ function sspw_admin_bar_style() {
 			'#sspw-status-bar .dashicons{font-size:18px;width:18px;height:18px;line-height:28px;vertical-align:top}';
 
 		if ( is_admin() ) {
-			$css .= 'html.wp-toolbar{padding-top:60px}' .
-				'html.wp-toolbar .woocommerce-layout__header{top:60px}' .
-				'@media screen and (max-width:782px){#sspw-status-bar{top:46px}html.wp-toolbar{padding-top:74px}html.wp-toolbar .woocommerce-layout__header{top:74px}}' .
+			// ":root" makes these win over core's own rule: since WordPress 7.2 core's stylesheet prints after this one.
+			$css .= '@media screen and (min-width:783px){html.wp-toolbar:root{padding-top:60px}}' .
+				'@media screen and (max-width:782px){#sspw-status-bar{top:46px}}' .
+				'@media screen and (min-width:601px) and (max-width:782px){html.wp-toolbar:root{padding-top:74px}}' .
 				'@media screen and (max-width:600px){#sspw-status-bar{position:absolute}html.wp-toolbar{padding-top:0}#wpbody{padding-top:74px}}';
+			// Up to WooCommerce 11.1 its header is fixed under the admin bar. Later it scrolls with the page, so it needs no offset.
+			if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '11.2', '<' ) ) {
+				$css .= 'html.wp-toolbar .woocommerce-layout__header{top:60px}' .
+					'@media screen and (max-width:782px){html.wp-toolbar .woocommerce-layout__header{top:74px}}';
+			}
 		} else {
 			$css .= 'html:root{margin-top:60px !important}' .
 				'@media screen and (max-width:782px){#sspw-status-bar{top:46px}html:root{margin-top:74px !important}}' .
