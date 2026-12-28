@@ -10,6 +10,7 @@ defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_notices', 'sspw_guard_notice' );
 add_action( 'admin_post_sspw_arm', 'sspw_handle_arm' );
+add_action( 'admin_post_sspw_dismiss_live', 'sspw_handle_dismiss_live' );
 add_action( 'plugins_loaded', 'sspw_auto_arm', 5 );
 
 /**
@@ -268,12 +269,19 @@ function sspw_guard_notice() {
 	$stored  = sspw_armed_for();
 	$current = sspw_site_fingerprint();
 
+	// On the live site the plugin is meant to stay active and asleep, so the
+	// notice can be dismissed there. Dismissing is tied to this address: on a
+	// copy (a new address) the notice shows again.
+	if ( sspw_live_notice_dismissed() ) {
+		return;
+	}
+
 	$confirm = ' onclick="return confirm( ' . esc_attr( wp_json_encode( __( 'Only continue if this is NOT your live site. Emails will be blocked, outside services cut off and visitors sent away. Turn Staging Superpowers on?', 'staging-superpowers' ) ) ) . ' );"';
 
 	echo '<div class="notice notice-' . ( '' === $stored ? 'warning' : 'error' ) . '"><p><strong>' . esc_html__( 'Staging Superpowers is not turned on.', 'staging-superpowers' ) . '</strong> ';
 
 	if ( sspw_is_production_declared() && ! sspw_production_overridden() ) {
-		esc_html_e( 'This site\'s configuration says it is the live site, so emails, outside services and scheduled tasks run normally. If it really is your live site, deactivate the plugin. If it is a copy of your site (for example one you cloned by hand, which keeps the live configuration), you can turn the plugin on anyway.', 'staging-superpowers' );
+		esc_html_e( 'This site\'s configuration says it is the live site, so the plugin stays asleep and emails, outside services and scheduled tasks run normally. You can keep it active: it turns itself on in staging copies. If this is a copy of your site (for example one you cloned by hand, which keeps the live configuration), turn it on below.', 'staging-superpowers' );
 		echo '</p><p>';
 		printf(
 			'<a class="button button-primary" href="%1$s"%2$s>%3$s</a>',
@@ -282,16 +290,17 @@ function sspw_guard_notice() {
 			/* translators: %s: current site URL */
 			esc_html( sprintf( __( 'This is a copy, not my live site: turn on for %s', 'staging-superpowers' ), $current ) )
 		);
+		sspw_dismiss_live_link();
 		echo '</p></div>';
 		return;
 	}
 
 	if ( '' === $stored ) {
-		esc_html_e( 'This site\'s address does not look like a staging site, so the plugin has not turned itself on and your site runs normally. If this is your live site, deactivate the plugin. If it is a staging copy, turn it on below.', 'staging-superpowers' );
+		esc_html_e( 'This site\'s address does not look like a staging site, so the plugin stays asleep and your site runs normally. If this is your live site, you can keep it active: it turns itself on in staging copies. If this is a staging copy, turn it on below.', 'staging-superpowers' );
 	} else {
 		printf(
 			/* translators: 1: site URL the plugin was armed on, 2: current site URL */
-			esc_html__( 'It was turned on for %1$s but this site is now %2$s, so emails, outside services and scheduled tasks run normally. If this is your live site, deactivate the plugin.', 'staging-superpowers' ),
+			esc_html__( 'It was turned on for %1$s but this site is now %2$s, so it stays asleep and emails, outside services and scheduled tasks run normally. If this is your live site (for example after pushing staging to live), you can keep it active. If this is another staging copy, turn it on below.', 'staging-superpowers' ),
 			'<code>' . esc_html( $stored ) . '</code>',
 			'<code>' . esc_html( $current ) . '</code>'
 		);
@@ -305,7 +314,44 @@ function sspw_guard_notice() {
 		/* translators: %s: current site URL */
 		esc_html( sprintf( __( 'This is a staging site: turn on for %s', 'staging-superpowers' ), $current ) )
 	);
+	sspw_dismiss_live_link();
 	echo '</p></div>';
+}
+
+/**
+ * "This is my live site, hide this" next to the turn-on button.
+ */
+function sspw_dismiss_live_link() {
+	printf(
+		' <a class="button" href="%1$s">%2$s</a>',
+		esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sspw_dismiss_live' ), 'sspw_dismiss_live' ) ),
+		esc_html__( 'This is my live site: hide this message', 'staging-superpowers' )
+	);
+}
+
+/**
+ * Dismissed for this exact address. Stored encoded, like the other site
+ * addresses, so a search-replace on a copy doesn't carry it over.
+ *
+ * @return bool
+ */
+function sspw_live_notice_dismissed() {
+	$dismissed = get_option( 'sspw_live_notice_dismissed', '' );
+
+	return '' !== $dismissed && sspw_decode_fingerprint( $dismissed ) === sspw_site_fingerprint();
+}
+
+function sspw_handle_dismiss_live() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'staging-superpowers' ) );
+	}
+
+	check_admin_referer( 'sspw_dismiss_live' );
+
+	update_option( 'sspw_live_notice_dismissed', sspw_encode_fingerprint( sspw_site_fingerprint() ), false );
+
+	wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+	exit;
 }
 
 /**

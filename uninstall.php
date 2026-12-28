@@ -32,6 +32,7 @@ $sspw_options = array(
 	'sspw_previous_theme',
 	'sspw_changelog',
 	'sspw_armed_history',
+	'sspw_live_notice_dismissed',
 	'sspw_message_title',
 	'sspw_message_text',
 	'woocommerce_sspw_test_settings',

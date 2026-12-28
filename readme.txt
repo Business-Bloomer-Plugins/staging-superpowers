@@ -4,7 +4,7 @@ Tags: staging, emails, development, testing, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.4
+Stable tag: 1.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,6 +115,9 @@ It blocks requests made through the WordPress HTTP API, which almost every plugi
 6. The message visitors can be shown instead of the staging site.
 
 == Changelog ==
+
+= 1.3.5 =
+* On your live site, the "not turned on" notice no longer says to deactivate the plugin: it explains the plugin stays asleep there, and you can hide it for good with "This is my live site: hide this message". The same goes for a live site that was pushed from staging. The message shows again on a copy with a new address.
 
 = 1.3.4 =
 * Fixed the status bar covering the top of the menu on WordPress 7.2, and the empty strip under the WooCommerce header.
