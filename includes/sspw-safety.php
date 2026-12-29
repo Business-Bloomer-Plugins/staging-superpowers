@@ -60,6 +60,66 @@ if ( sspw_has_action_scheduler() && 'yes' === sspw_get( 'sspw_freeze_actions' ) 
 
 	// Actions piling up is the point while frozen, not a fault worth warning about.
 	add_filter( 'action_scheduler_check_pastdue_actions', '__return_false', PHP_INT_MAX );
+
+	// Groups allowed to run anyway (WooCommerce's database update by default) run
+	// at the end of admin page loads, a few at a time.
+	add_action( 'shutdown', 'sspw_run_allowed_groups' );
+}
+
+/**
+ * Scheduled action groups that keep running while the rest is frozen.
+ *
+ * @return string[]
+ */
+function sspw_allowed_groups() {
+	/**
+	 * Groups that run while scheduled actions are frozen.
+	 *
+	 * @param string[] $groups Group slugs.
+	 */
+	return (array) apply_filters( 'sspw_allowed_action_groups', sspw_list( 'sspw_allowed_groups' ) );
+}
+
+/**
+ * Runs due actions of the allowed groups one by one, the same way the
+ * "Run" link in Tools > Scheduled Actions does, for up to ten seconds.
+ */
+function sspw_run_allowed_groups() {
+	if ( ! is_admin() || wp_doing_ajax() || ! current_user_can( 'manage_options' ) || get_transient( 'sspw_running_groups' ) ) {
+		return;
+	}
+
+	$groups = sspw_allowed_groups();
+
+	if ( ! $groups || ! class_exists( 'ActionScheduler_Store' ) ) {
+		return;
+	}
+
+	set_transient( 'sspw_running_groups', 1, MINUTE_IN_SECONDS );
+	$stop = microtime( true ) + 10;
+
+	foreach ( $groups as $group ) {
+		$ids = ActionScheduler::store()->query_actions(
+			array(
+				'group'        => $group,
+				'status'       => ActionScheduler_Store::STATUS_PENDING,
+				'date'         => as_get_datetime_object(),
+				'date_compare' => '<=',
+				'per_page'     => 25,
+				'orderby'      => 'date',
+				'order'        => 'ASC',
+			)
+		);
+
+		foreach ( $ids as $id ) {
+			if ( microtime( true ) > $stop ) {
+				break 2;
+			}
+			ActionScheduler::runner()->process_action( $id, 'Staging Superpowers' );
+		}
+	}
+
+	delete_transient( 'sspw_running_groups' );
 }
 
 // WP-Cron: an empty list of due jobs means wp-cron.php runs nothing and never
@@ -95,6 +155,21 @@ function sspw_cli_block_cron_run() {
  * a single action can still be run by ID (wp action-scheduler action run <id>).
  */
 function sspw_cli_block_queue_run() {
+	$assoc = WP_CLI::get_runner()->assoc_args;
+
+	// One allowed group, named on purpose, may run (wp action-scheduler run --group=woocommerce-db-updates).
+	if ( ! empty( $assoc['group'] ) && in_array( $assoc['group'], sspw_allowed_groups(), true ) ) {
+		// The freeze sets the batch limit to zero; lift it for this run, which only claims that group.
+		add_filter(
+			'action_scheduler_queue_runner_concurrent_batches',
+			function () {
+				return 1;
+			},
+			PHP_INT_MAX
+		);
+		return;
+	}
+
 	WP_CLI::error( 'Staging Superpowers froze scheduled actions on this staging site, so the queue was not run. Run a single action by ID (wp action-scheduler action run <id>), or untick "Scheduled actions" in Tools > Staging Superpowers.' );
 }
 
