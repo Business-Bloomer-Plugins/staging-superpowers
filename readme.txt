@@ -4,7 +4,7 @@ Tags: staging, emails, development, testing, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.5
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,7 +22,7 @@ https://www.youtube.com/watch?v=azXQoueJlTs
 
 * **Emails:** every email to real people is blocked, even through SMTP plugins. Or forward them all to yourself.
 * **Outside services:** Stripe, PayPal, Mailchimp, Klaviyo, Zapier, CRMs and 50+ more can't be reached.
-* **Automations:** WP-Cron and scheduled actions are frozen, so nothing runs twice.
+* **Automations:** WP-Cron and scheduled actions are frozen, so nothing runs twice. WooCommerce's database update still runs, and you can let other action groups run too.
 * **Search engines and AI bots:** noindex, robots.txt, no sitemaps, and known crawlers refused.
 * **Analytics:** test visits stay out of Google Analytics and Meta reports.
 * **Page caching:** off, so you always see your latest change.
@@ -38,7 +38,7 @@ https://www.youtube.com/watch?v=azXQoueJlTs
 
 = On WooCommerce stores =
 
-* Payment methods are swapped for a Staging Test Gateway, so no real card is charged.
+* Payment methods are swapped for a Staging Test Gateway, so no real card is charged. Offline methods such as check, bank transfer or cash on delivery can stay at checkout if you want to test them.
 * Subscriptions copied from live are locked and never charged automatically, so live renewals keep working.
 * Webhooks are paused.
 
@@ -99,7 +99,7 @@ Known crawlers and AI bots, Bytespider included, are refused whatever robots.txt
 
 = Some background tasks are not running =
 
-That's the automations freeze. Untick "Scheduled actions" or "WP-Cron" in Tools > Staging Superpowers, or run single tasks by hand.
+That's the automations freeze. Untick "Scheduled actions" or "WP-Cron" in Tools > Staging Superpowers, or run single tasks by hand. To keep one group of scheduled actions running, add it to "Actions that still run".
 
 = Does blocking services stop every request? =
 
@@ -115,6 +115,11 @@ It blocks requests made through the WordPress HTTP API, which almost every plugi
 6. The message visitors can be shown instead of the staging site.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: WooCommerce's database update keeps running while scheduled actions are frozen, so updating WooCommerce on staging finishes by itself. "Actions that still run" lists the groups allowed to run (woocommerce-db-updates by default), and wp action-scheduler run --group=<group> works for them. Thanks Bernard!
+* New: "Keep at checkout" lets offline payment methods, such as check, bank transfer or cash on delivery, stay at checkout next to the Staging Test Gateway. Thanks Bernard!
+* New: Site Kit by Google's sign-in service (sitekit.withgoogle.com) is on the blocked services list, so a staging copy can't disconnect Site Kit on your live site. Sites that already saved their list get it added once. Thanks Bernard!
 
 = 1.3.5 =
 * On your live site, the "not turned on" notice no longer says to deactivate the plugin: it explains the plugin stays asleep there, and you can hide it for good with "This is my live site: hide this message". The same goes for a live site that was pushed from staging. The message shows again on a copy with a new address.

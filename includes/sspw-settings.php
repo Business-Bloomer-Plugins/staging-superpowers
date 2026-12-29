@@ -10,6 +10,7 @@ define( 'SSPW_SETTINGS_PAGE', 'staging-superpowers' );
 
 add_action( 'admin_menu', 'sspw_add_settings_page' );
 add_action( 'admin_init', 'sspw_save_settings' );
+add_action( 'init', 'sspw_add_new_default_hosts', 1 );
 add_filter( 'plugin_action_links_' . plugin_basename( SSPW_PLUGIN_FILE ), 'sspw_plugin_action_links' );
 
 function sspw_default_blocked_hosts() {
@@ -76,7 +77,35 @@ function sspw_default_blocked_hosts() {
 		// Image optimization credits.
 		'api.shortpixel.com',
 		'smushpro.wpmudev.com',
+		// Site Kit by Google's sign-in service: a staging copy reconnecting through it can disconnect the live site.
+		'sitekit.withgoogle.com',
 	);
+}
+
+/**
+ * Addresses added to the default list after the first release. A list someone
+ * already saved gets each one once; one they remove later stays removed.
+ */
+function sspw_add_new_default_hosts() {
+	$offered = (array) get_option( 'sspw_hosts_offered', array() );
+	$new     = array_diff( array( 'sitekit.withgoogle.com' ), $offered );
+
+	if ( ! $new ) {
+		return;
+	}
+
+	$saved = get_option( 'sspw_blocked_hosts', false );
+
+	if ( false !== $saved ) {
+		$list = preg_split( '/\s+/', strtolower( (string) $saved ), -1, PREG_SPLIT_NO_EMPTY );
+		$add  = array_diff( $new, $list );
+
+		if ( $add ) {
+			update_option( 'sspw_blocked_hosts', rtrim( str_replace( "\r\n", "\n", (string) $saved ) ) . "\n" . implode( "\n", $add ) );
+		}
+	}
+
+	update_option( 'sspw_hosts_offered', array_values( array_merge( $offered, $new ) ), true );
 }
 
 /**
@@ -92,6 +121,8 @@ function sspw_get( $key ) {
 		'sspw_http_firewall'      => 'yes',
 		'sspw_blocked_hosts'      => implode( "\n", sspw_default_blocked_hosts() ),
 		'sspw_freeze_actions'     => 'yes',
+		'sspw_allowed_groups'     => 'woocommerce-db-updates',
+		'sspw_allowed_gateways'   => '',
 		'sspw_freeze_cron'        => 'yes',
 		'sspw_lock_subscriptions' => 'yes',
 		'sspw_look'               => 'yes',
@@ -244,6 +275,30 @@ function sspw_visitors_description() {
 	);
 }
 
+/**
+ * Payment methods the store has, id => name, for the "Keep at checkout" list.
+ */
+function sspw_gateway_choices() {
+	$choices = array();
+
+	if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
+		foreach ( WC()->payment_gateways()->payment_gateways() as $id => $gateway ) {
+			if ( 'sspw_test' !== $id ) {
+				$choices[ $id ] = wp_strip_all_tags( $gateway->get_method_title() ? $gateway->get_method_title() : $gateway->get_title() );
+			}
+		}
+	}
+
+	return $choices;
+}
+
+/**
+ * Saved comma-separated list as an array.
+ */
+function sspw_list( $key ) {
+	return array_values( array_filter( array_map( 'trim', preg_split( '/[\s,]+/', (string) sspw_get( $key ) ) ) ) );
+}
+
 function sspw_woocommerce_settings_fields() {
 	return array(
 		array(
@@ -263,6 +318,14 @@ function sspw_woocommerce_settings_fields() {
 			'id'       => 'sspw_gateways',
 			'type'     => 'checkbox',
 			'default'  => 'yes',
+		),
+		array(
+			'title'   => __( 'Keep at checkout', 'staging-superpowers' ),
+			'desc'    => __( 'Payment methods that stay at checkout next to the Staging Test Gateway. Meant for offline methods such as check, bank transfer or cash on delivery, which never charge a card. An online method you tick here would use your live account, unless the blocked services list stops it.', 'staging-superpowers' ),
+			'id'      => 'sspw_allowed_gateways',
+			'type'    => 'checklist',
+			'options' => sspw_gateway_choices(),
+			'default' => '',
 		),
 		array(
 			'title'    => __( 'Subscriptions', 'staging-superpowers' ),
@@ -469,6 +532,14 @@ function sspw_settings_fields() {
 			'type'     => 'checkbox',
 			'default'  => 'yes',
 		);
+		$fields[] = array(
+			'title'   => __( 'Actions that still run', 'staging-superpowers' ),
+			'desc'    => __( 'Scheduled action groups that keep running while the rest is frozen, one per line. woocommerce-db-updates lets WooCommerce finish its database update after you update it on staging. They run in the background while you use the admin.', 'staging-superpowers' ),
+			'id'      => 'sspw_allowed_groups',
+			'type'    => 'textarea',
+			'default' => 'woocommerce-db-updates',
+			'css'     => 'min-width:400px;height:70px;font-family:monospace;',
+		);
 	}
 
 	/**
@@ -657,7 +728,7 @@ function sspw_render_fields( $fields ) {
 		$value = false === get_option( $id, false ) && isset( $field['default'] ) ? $field['default'] : $value;
 
 		echo '<tr><th scope="row">';
-		if ( in_array( $type, array( 'info', 'checkbox' ), true ) ) {
+		if ( in_array( $type, array( 'info', 'checkbox', 'checklist' ), true ) ) {
 			echo esc_html( $field['title'] );
 		} else {
 			printf( '<label for="%1$s">%2$s</label>', esc_attr( $id ), esc_html( $field['title'] ) );
@@ -687,6 +758,22 @@ function sspw_render_fields( $fields ) {
 					printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $key ), selected( $key, $value, false ), esc_html( $label ) );
 				}
 				echo '</select>';
+				break;
+
+			case 'checklist':
+				$ticked = array_filter( array_map( 'trim', explode( ',', (string) $value ) ) );
+				if ( ! $field['options'] ) {
+					esc_html_e( 'No other payment methods found.', 'staging-superpowers' );
+				}
+				foreach ( $field['options'] as $key => $label ) {
+					printf(
+						'<label style="display:block;margin-bottom:4px"><input type="checkbox" name="%1$s[]" value="%2$s" %3$s /> %4$s</label>',
+						esc_attr( $id ),
+						esc_attr( $key ),
+						checked( in_array( (string) $key, $ticked, true ), true, false ),
+						esc_html( $label )
+					);
+				}
 				break;
 
 			case 'textarea':
@@ -722,6 +809,8 @@ function sspw_sanitize_field( $field, $raw ) {
 			return null === $raw ? 'no' : 'yes';
 		case 'select':
 			return isset( $field['options'][ (string) $raw ] ) ? (string) $raw : $field['default'];
+		case 'checklist':
+			return implode( ',', array_intersect( array_map( 'strval', array_keys( $field['options'] ) ), array_map( 'sanitize_key', (array) $raw ) ) );
 		case 'textarea':
 			// Browsers send Windows line endings; store plain ones so an unchanged list never looks changed.
 			return str_replace( "\r\n", "\n", sanitize_textarea_field( (string) $raw ) );

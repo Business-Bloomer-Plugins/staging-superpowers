@@ -36,5 +36,7 @@ function sspw_register_test_gateway_blocks( $registry ) {
  * so one filter covers classic and block checkout.
  */
 function sspw_only_test_gateway( $gateways ) {
-	return array_intersect_key( $gateways, array( 'sspw_test' => true ) );
+	$keep = array_fill_keys( array_merge( array( 'sspw_test' ), sspw_list( 'sspw_allowed_gateways' ) ), true );
+
+	return array_intersect_key( $gateways, $keep );
 }
