@@ -183,8 +183,18 @@ if ( 'yes' === sspw_get( 'sspw_look' ) ) {
 	add_action( 'admin_notices', 'sspw_editing_staging_notice' );
 }
 
+if ( 'yes' === sspw_get( 'sspw_debug_log' ) ) {
+	sspw_start_error_log();
+}
+
 if ( 'yes' === sspw_get( 'sspw_noindex' ) ) {
 	add_filter( 'wp_robots', 'sspw_no_robots', PHP_INT_MAX );
+
+	// The same "do not list" instruction as a header, on everything WordPress serves:
+	// pages, feeds, files sent through WordPress, the REST API. It works with any SEO plugin, or none.
+	if ( ! headers_sent() ) {
+		header( 'X-Robots-Tag: noindex, nofollow', true );
+	}
 }
 
 // Crawlers and AI bots: robots.txt asks them all to stay away, and the ones that
@@ -193,6 +203,33 @@ if ( 'yes' === sspw_get( 'sspw_block_bots' ) ) {
 	add_filter( 'robots_txt', 'sspw_robots_txt', PHP_INT_MAX );
 	add_filter( 'wp_sitemaps_enabled', '__return_false', PHP_INT_MAX );
 	add_action( 'init', 'sspw_block_bot_requests', 0 );
+	add_action( 'init', 'sspw_block_sitemaps', 0 );
+}
+
+/**
+ * Sitemaps made by SEO plugins (Yoast, Rank Math, All in One SEO, SEOPress and others) are
+ * turned off too: any .xml, .xsl or .xml.gz address with "sitemap" in it gets a 404.
+ * Their settings are not changed, so the live site keeps its sitemap.
+ */
+function sspw_block_sitemaps() {
+	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
+		return;
+	}
+
+	$path = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ) : '';
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only checks if a sitemap is asked for.
+	$query = isset( $_GET['sitemap'] ) || isset( $_GET['sitemap_n'] ) || isset( $_GET['aiosp_sitemap_path'] );
+
+	if ( ! $query && ! preg_match( '#sitemap[^/]*\.(xml|xsl)(\.gz)?$#i', $path ) ) {
+		return;
+	}
+
+	status_header( 404 );
+	nocache_headers();
+	header( 'X-Robots-Tag: noindex, nofollow', true );
+	header( 'Content-Type: text/plain; charset=utf-8' );
+	echo 'Sitemaps are turned off on this staging site.';
+	exit;
 }
 
 function sspw_robots_txt() {

@@ -133,6 +133,7 @@ function sspw_get( $key ) {
 		'sspw_message_title'      => '',
 		'sspw_message_text'       => '',
 		'sspw_no_cache'           => 'yes',
+		'sspw_debug_log'          => 'yes',
 	);
 
 	$value = get_option( $key, isset( $defaults[ $key ] ) ? $defaults[ $key ] : '' );
@@ -396,7 +397,7 @@ function sspw_settings_fields() {
 		),
 
 		array(
-			'title' => __( 'Staging look, search engines and page caching', 'staging-superpowers' ),
+			'title' => __( 'Staging look, search engines, caching and error log', 'staging-superpowers' ),
 			'type'  => 'title',
 			'id'    => 'sspw_look_section',
 		),
@@ -413,7 +414,7 @@ function sspw_settings_fields() {
 			'desc'     => __( 'Hide this site from search engines', 'staging-superpowers' ),
 			'desc_tip' => sprintf(
 				/* translators: %s: link to Settings > Reading */
-				__( 'Tells Google and other search engines not to list any page of this copy, so it never competes with your live site. This works on its own, whatever is set in %s.', 'staging-superpowers' ),
+				__( 'Tells Google and other search engines not to list any page of this copy, so it never competes with your live site: in the page code and in a header sent with everything WordPress serves. Works with any SEO plugin, or none, whatever is set in %s.', 'staging-superpowers' ),
 				sspw_link( 'reading', __( 'Settings > Reading', 'staging-superpowers' ) )
 			),
 			'id'       => 'sspw_noindex',
@@ -423,7 +424,7 @@ function sspw_settings_fields() {
 		array(
 			'title'    => __( 'Crawlers and AI bots', 'staging-superpowers' ),
 			'desc'     => __( 'Block crawlers and AI bots', 'staging-superpowers' ),
-			'desc_tip' => __( 'Asks every crawler to stay away in robots.txt, turns off the WordPress sitemaps, and refuses pages to known search and AI bots (Googlebot, Bingbot, GPTBot, ClaudeBot, PerplexityBot, CCBot and others) that come anyway. Your team, logged-in users and the site\'s own background tasks are never blocked.', 'staging-superpowers' ),
+			'desc_tip' => __( 'Asks every crawler to stay away in robots.txt, turns off sitemaps (the WordPress one and those of SEO plugins like Yoast, Rank Math, All in One SEO and SEOPress, without changing their settings), and refuses pages to known search and AI bots (Googlebot, Bingbot, GPTBot, ClaudeBot, PerplexityBot, CCBot and others) that come anyway. Your team, logged-in users and the site\'s own background tasks are never blocked.', 'staging-superpowers' ),
 			'id'       => 'sspw_block_bots',
 			'type'     => 'checkbox',
 			'default'  => 'yes',
@@ -433,6 +434,18 @@ function sspw_settings_fields() {
 			'desc'     => __( 'Turn off page caching on this site', 'staging-superpowers' ),
 			'desc_tip' => __( 'Cache plugins save copies of your pages and show those instead of the real page. On staging that means you do not see your changes, and visitors could see a saved page instead of your message. This tells cache plugins (WP Rocket, W3 Total Cache, LiteSpeed Cache, WP Super Cache and others) and your host not to save pages, and empties their saved pages once. Their own settings are not changed.', 'staging-superpowers' ),
 			'id'       => 'sspw_no_cache',
+			'type'     => 'checkbox',
+			'default'  => 'yes',
+		),
+		array(
+			'title'    => __( 'Error log', 'staging-superpowers' ),
+			'desc'     => __( 'Log PHP errors and warnings', 'staging-superpowers' ),
+			'desc_tip' => sprintf(
+				/* translators: %s: link to the Errors page */
+				__( 'Handy after updating plugins or your theme: PHP errors, warnings, notices and WordPress\'s "called incorrectly" messages are listed on the %s page, with the plugin or theme they came from, and can be downloaded as a text file. wp-config.php is not changed, and nothing new is shown on screen.', 'staging-superpowers' ),
+				'<a href="' . esc_url( sspw_settings_url( 'errors' ) ) . '">' . esc_html__( 'Error Log', 'staging-superpowers' ) . '</a>'
+			),
+			'id'       => 'sspw_debug_log',
 			'type'     => 'checkbox',
 			'default'  => 'yes',
 		),
@@ -625,6 +638,7 @@ function sspw_settings_sections() {
 			'troubleshooting' => __( 'Troubleshooting', 'staging-superpowers' ),
 			'emails'          => __( 'Emails', 'staging-superpowers' ),
 			'requests'        => __( 'Requests', 'staging-superpowers' ),
+			'errors'          => __( 'Error Log', 'staging-superpowers' ),
 			'changelog'       => __( 'Changelog', 'staging-superpowers' ),
 		)
 	);
@@ -673,6 +687,8 @@ function sspw_output_settings_page() {
 		sspw_output_emails();
 	} elseif ( 'requests' === $section ) {
 		sspw_output_requests();
+	} elseif ( 'errors' === $section ) {
+		sspw_output_errors();
 	} elseif ( 'changelog' === $section ) {
 		sspw_output_changelog();
 	} elseif ( '' !== $section ) {

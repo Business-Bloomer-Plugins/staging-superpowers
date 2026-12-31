@@ -26,8 +26,10 @@ $sspw_options = array(
 	'sspw_block_bots',
 	'sspw_no_analytics',
 	'sspw_no_cache',
+	'sspw_debug_log',
 	'sspw_requests',
 	'sspw_emails',
+	'sspw_errors',
 	'sspw_disabled_plugins',
 	'sspw_previous_theme',
 	'sspw_changelog',
@@ -47,3 +49,4 @@ foreach ( $sspw_options as $sspw_option ) {
 
 delete_transient( 'sspw_pending_actions' );
 delete_transient( 'sspw_releases' );
+delete_transient( 'sspw_plugin_links' );

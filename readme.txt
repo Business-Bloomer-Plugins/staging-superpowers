@@ -4,7 +4,7 @@ Tags: staging, emails, development, testing, woocommerce
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,7 +23,7 @@ https://www.youtube.com/watch?v=azXQoueJlTs
 * **Emails:** every email to real people is blocked, even through SMTP plugins. Or forward them all to yourself.
 * **Outside services:** Stripe, PayPal, Mailchimp, Klaviyo, Zapier, CRMs and 50+ more can't be reached.
 * **Automations:** WP-Cron and scheduled actions are frozen, so nothing runs twice. WooCommerce's database update still runs, and you can let other action groups run too.
-* **Search engines and AI bots:** noindex, robots.txt, no sitemaps, and known crawlers refused.
+* **Search engines and AI bots:** noindex in the page and in a header, robots.txt, no sitemaps (SEO plugin ones included), and known crawlers refused.
 * **Analytics:** test visits stay out of Google Analytics and Meta reports.
 * **Page caching:** off, so you always see your latest change.
 
@@ -32,6 +32,7 @@ https://www.youtube.com/watch?v=azXQoueJlTs
 * **Staging look:** a red STAGING badge and a status bar showing every protection.
 * **Changelog:** every change you make on staging, so you know what to redo on live.
 * **Troubleshooting:** switch plugins off and on in bulk. A fatal error is undone automatically.
+* **Error Log page:** PHP errors and warnings listed in wp-admin with the plugin that caused them, and downloadable. No wp-config.php editing.
 * **Visitors:** only logged-in users see the copy by default; everyone else gets a "We'll be right back" message. Or let everyone in.
 * **Emails log:** every email it stopped or forwarded, with recipient, subject and sender plugin. Never the message body.
 * **Requests log:** every outgoing request it blocked, with the plugin that tried.
@@ -115,6 +116,12 @@ It blocks requests made through the WordPress HTTP API, which almost every plugi
 6. The message visitors can be shown instead of the staging site.
 
 == Changelog ==
+
+= 1.5.0 =
+* New: Error Log page (Tools > Staging Superpowers > Error Log). On staging, PHP errors, warnings, notices and WordPress's "called incorrectly" messages are listed with the plugin or theme they came from, and can be downloaded as a text file. No need to edit wp-config.php. On by default, turn it off with "Log PHP errors and warnings". Thanks Bernard!
+* New: sitemaps made by SEO plugins (Yoast, Rank Math, All in One SEO, SEOPress and others) are turned off on staging too. Their settings are not changed. Thanks Bernard!
+* New: the "do not list this site" instruction is also sent as a header with everything WordPress serves, so it works with any SEO plugin, or none.
+* Fixed an early-translation notice when another plugin loads the payment methods before WordPress is ready.
 
 = 1.4.0 =
 * New: WooCommerce's database update keeps running while scheduled actions are frozen, so updating WooCommerce on staging finishes by itself. "Actions that still run" lists the groups allowed to run (woocommerce-db-updates by default), and wp action-scheduler run --group=<group> works for them. Thanks Bernard!
