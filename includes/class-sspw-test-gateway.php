@@ -9,19 +9,36 @@ defined( 'ABSPATH' ) || exit;
 class SSPW_Test_Gateway extends WC_Payment_Gateway {
 
 	public function __construct() {
-		$this->id                 = 'sspw_test';
+		$this->id         = 'sspw_test';
+		$this->has_fields = false;
+		$this->supports   = array( 'products', 'refunds' );
+
+		if ( did_action( 'after_setup_theme' ) ) {
+			$this->load_texts();
+		} else {
+			// Another plugin loaded the payment methods before WordPress can translate.
+			// The texts are filled in as soon as it can, without an early-translation notice.
+			$this->method_title = 'Staging Test Gateway';
+			$this->init_settings();
+			$this->title = $this->get_option( 'title', 'Staging Test Gateway' );
+			add_action( 'after_setup_theme', array( $this, 'load_texts' ) );
+		}
+
+		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
+	}
+
+	/**
+	 * Names, settings and the title and description customers see.
+	 */
+	public function load_texts() {
 		$this->method_title       = __( 'Staging Test Gateway', 'staging-superpowers' );
 		$this->method_description = __( 'Fake payments for staging sites. Only available while Staging Superpowers is active on this URL.', 'staging-superpowers' );
-		$this->has_fields         = false;
-		$this->supports           = array( 'products', 'refunds' );
 
 		$this->init_form_fields();
 		$this->init_settings();
 
 		$this->title       = $this->get_option( 'title' );
 		$this->description = $this->get_option( 'description' );
-
-		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
 	}
 
 	public function init_form_fields() {
